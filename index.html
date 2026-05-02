@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Optical Illusion Lab</title>
+    <style>
+        body { text-align: center; font-family: 'Helvetica Neue', Arial, sans-serif; background: #888; margin: 0; padding: 10px; color: #333; }
+        canvas { background: #888; max-width: 95vw; max-height: 55vh; border: 2px solid #555; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .controls { background: rgba(255,255,255,0.95); padding: 15px; border-radius: 12px; display: inline-block; margin-top: 10px; width: 90%; max-width: 550px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .row { margin: 12px 0; display: flex; align-items: center; justify-content: space-between; }
+        input[type="range"] { width: 50%; cursor: pointer; }
+        select { padding: 8px; border-radius: 5px; width: 50%; font-size: 1rem; }
+        label { font-size: 0.9rem; font-weight: bold; width: 45%; text-align: left; }
+        .val-text { color: #d32f2f; font-family: monospace; font-size: 1.1rem; }
+        
+        button { 
+            width: 100%; padding: 12px; margin-top: 10px; font-size: 1rem; font-weight: bold;
+            background-color: #333; color: white; border: none; border-radius: 8px; cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #555; }
+        .footer { font-size: 0.8rem; color: #444; margin-top: 15px; font-weight: bold; }
+        .info { font-size: 0.75rem; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <canvas id="illusionCanvas"></canvas>
+
+    <div class="controls">
+        <div class="row">
+            <label>Color Scheme:</label>
+            <select id="colorSelect">
+                <option value="standard">Standard (B/W/Grey)</option>
+                <option value="complementary">Complementary (Blue/Yellow)</option>
+                <option value="warning">Warning (Red/Black)</option>
+                <option value="forest">Forest (Greenish)</option>
+            </select>
+        </div>
+
+        <div class="row">
+            <label>Concentric Circles (n): <span id="nShow" class="val-text">10</span></label>
+            <input type="range" id="nIn" min="2" max="30" value="10">
+        </div>
+
+        <div class="row">
+            <label>Segments (m): <span id="mShow" class="val-text">12</span></label>
+            <input type="range" id="mIn" min="2" max="40" value="12">
+        </div>
+
+        <div class="row">
+            <label>Phase Shift: <span id="pShow" class="val-text">0.0</span></label>
+            <input type="range" id="pIn" min="0" max="6.28" step="0.1" value="0">
+        </div>
+
+        <button id="saveBtn">Save as PNG</button>
+
+        <div class="info">
+            Stare at the center. Do you see the peripheral motion?<br>
+            Use sliders to explore how your brain processes motion.
+        </div>
+        
+        <div class="footer">© Kimono club</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('illusionCanvas');
+        const ctx = canvas.getContext('2d');
+        const nIn = document.getElementById('nIn'), mIn = document.getElementById('mIn'), pIn = document.getElementById('pIn');
+        const colorSelect = document.getElementById('colorSelect');
+        const saveBtn = document.getElementById('saveBtn');
+
+        const colorSchemes = {
+            standard: ["#000000", "#555555", "#FFFFFF", "#AAAAAA"],
+            complementary: ["#0000FF", "#000000", "#FFFF00", "#FFFFFF"],
+            warning: ["#FF0000", "#000000", "#FFFFFF", "#555555"],
+            forest: ["#004400", "#008800", "#FFFFFF", "#CCCCCC"]
+        };
+
+        function render() {
+            const size = 1200; 
+            canvas.width = canvas.height = size;
+            const cx = size / 2, cy = size / 2, maxR = size / 2;
+            
+            const n = parseInt(nIn.value);
+            const m = parseInt(mIn.value);
+            const phaseShift = parseFloat(pIn.value);
+            const currentColors = colorSchemes[colorSelect.value];
+            const thickness = maxR / n;
+
+            ctx.fillStyle = "#888";
+            ctx.fillRect(0, 0, size, size);
+
+            for (let i = 0; i < n; i++) {
+                const innerR = i * thickness;
+                const outerR = (i + 1) * thickness;
+                const totalSegments = 4 * m;
+                const angleStep = (Math.PI * 2) / totalSegments;
+
+                for (let j = 0; j < totalSegments; j++) {
+                    ctx.beginPath();
+                    const startAngle = j * angleStep + (phaseShift * i);
+                    const endAngle = (j + 1) * angleStep + (phaseShift * i);
+                    
+                    ctx.arc(cx, cy, (innerR + outerR) / 2, startAngle, endAngle);
+                    ctx.lineWidth = thickness + 1;
+                    ctx.strokeStyle = currentColors[j % 4];
+                    ctx.stroke();
+                }
+            }
+
+            document.getElementById('nShow').innerText = n;
+            document.getElementById('mShow').innerText = m;
+            document.getElementById('pShow').innerText = phaseShift.toFixed(1);
+        }
+
+        function saveAsPNG() {
+            const link = document.createElement('a');
+            link.download = `illusion_n${nIn.value}_m${mIn.value}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        [nIn, mIn, pIn, colorSelect].forEach(el => el.oninput = render);
+        saveBtn.onclick = saveAsPNG;
+        
+        window.onload = render;
+    </script>
+</body>
+</html>
